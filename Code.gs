@@ -15,7 +15,7 @@
  *     OPENAI_API_KEY    your OpenAI key
  *     TASKS_FOLDER_ID   the ID from the folder's URL: drive.google.com/drive/folders/<THIS PART>
  *   Optional:
- *     RECIPIENT         who gets the summary (required)
+ *     RECIPIENT         who gets the summary (required); several addresses allowed, separated by commas
  *     ALLOWED_SENDERS   comma-separated addresses whose emails count as completion updates (default RECIPIENT)
  *     REPLY_TO          your resend.app receiving address, so replies to the summary become completion emails
  *     OPENAI_MODEL      model name (default gpt-4o-mini)
@@ -499,8 +499,8 @@ function getOrCreateSheet() {
   try { DriveApp.getFileById(ss.getId()).moveTo(DriveApp.getFolderById(requireProp('TASKS_FOLDER_ID'))); }
   catch (e) { /* leave it in My Drive */ }
 
-  const shareWith = getProp('SHARE_SHEET_WITH', getRecipient());
-  if (shareWith) ss.addEditor(shareWith);
+  const shareWith = splitAddresses(getProp('SHARE_SHEET_WITH', getRecipient()));
+  if (shareWith.length) ss.addEditors(shareWith);
 
   return sheet;
 }
@@ -575,7 +575,10 @@ function getJsonProp(key, fallback) {
 
 function setJsonProp(key, value) { props().setProperty(key, JSON.stringify(value)); }
 
-function getRecipient() { return requireProp('RECIPIENT'); }
+/** RECIPIENT can hold several addresses, separated by commas. Returns them as one clean comma-separated string. */
+function getRecipient() { return splitAddresses(requireProp('RECIPIENT')).join(','); }
+
+function splitAddresses(s) { return String(s || '').split(',').map(a => a.trim()).filter(Boolean); }
 
 function todayString() { return Utilities.formatDate(new Date(), CONFIG.TIME_ZONE, 'yyyy-MM-dd'); }
 
